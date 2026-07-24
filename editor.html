@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Results Editor - Cousins Chess 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        select { appearance: none; }
+    </style>
+</head>
+<body class="bg-gray-950 text-white">
+    <div class="max-w-4xl mx-auto p-8">
+        <div class="flex items-center justify-between mb-10">
+            <h1 class="text-4xl font-bold flex items-center gap-3">
+                <i class="fas fa-edit text-amber-400"></i>
+                Tournament Results Editor
+            </h1>
+            <a href="index.html" class="text-amber-400 hover:text-amber-300 flex items-center gap-2">
+                <i class="fas fa-arrow-left"></i> Back to Tiesheet
+            </a>
+        </div>
+
+        <div class="bg-zinc-900 rounded-3xl p-8">
+            <div id="editor-content">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <div class="mt-8 text-center">
+            <button onclick="saveAndRefresh()" 
+                    class="bg-amber-500 hover:bg-amber-600 px-10 py-4 rounded-2xl text-xl font-bold flex items-center gap-3 mx-auto">
+                <i class="fas fa-save"></i> SAVE &amp; VIEW UPDATED TIESHEET
+            </button>
+        </div>
+
+        <div class="mt-6 text-center text-xs text-gray-500">
+            Results are saved in your browser. Refresh index.html to see standings update.
+        </div>
+    </div>
+
+    <script>
+        console.log('%cEditor fully loaded', 'color: lime; font-size: 18px; font-weight: bold');
+
+        let results = {
+            groupA: {
+                matches: [
+                    { p1: "Akash", p2: "Saksham", result: null },
+                    { p1: "Saksham", p2: "Niroj", result: null },
+                    { p1: "Akash", p2: "Niroj", result: null }
+                ]
+            },
+            groupB: {
+                matches: [
+                    { p1: "Mijash", p2: "Aadarsha", result: null },
+                    { p1: "Aadarsha", p2: "Utsav", result: null },
+                    { p1: "Mijash", p2: "Utsav", result: null }
+                ]
+            }
+        };
+
+        // Load saved data
+        function loadFromStorage() {
+            const saved = localStorage.getItem('tournamentResults');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.groupA?.matches) results.groupA.matches = parsed.groupA.matches;
+                    if (parsed.groupB?.matches) results.groupB.matches = parsed.groupB.matches;
+                    console.log('✅ Loaded previous results');
+                } catch (e) {
+                    console.error('Load failed', e);
+                }
+            }
+        }
+
+        function saveResults() {
+            localStorage.setItem('tournamentResults', JSON.stringify(results));
+            console.log('💾 Results saved');
+        }
+
+        function saveAndRefresh() {
+            saveResults();
+            window.location.href = 'index.html';
+        }
+
+        function updateResult(group, index, value) {
+            if (group === 'groupA') {
+                results.groupA.matches[index].result = value || null;
+            } else {
+                results.groupB.matches[index].result = value || null;
+            }
+        }
+
+        function renderEditor() {
+            let html = `
+                <h2 class="text-3xl font-bold mb-10 text-center text-amber-400">Update Match Results</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+            `;
+
+            // Group A
+            html += `<div><div class="text-blue-400 text-xl font-bold mb-6 flex items-center gap-3"><span class="text-3xl">🅰️</span> GROUP A</div>`;
+            results.groupA.matches.forEach((match, i) => {
+                html += `
+                    <div class="mb-8 bg-zinc-800 p-6 rounded-2xl">
+                        <div class="font-semibold mb-4 text-lg">${match.p1} vs ${match.p2}</div>
+                        <select onchange="updateResult('groupA', ${i}, this.value)" 
+                                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-5 py-4 text-lg">
+                            <option value="">Not played yet</option>
+                            <option value="1-0" ${match.result === '1-0' ? 'selected' : ''}>${match.p1} wins (1-0)</option>
+                            <option value="0-1" ${match.result === '0-1' ? 'selected' : ''}>${match.p2} wins (0-1)</option>
+                            <option value="0.5-0.5" ${match.result === '0.5-0.5' ? 'selected' : ''}>Draw (½–½)</option>
+                        </select>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+
+            // Group B
+            html += `<div><div class="text-emerald-400 text-xl font-bold mb-6 flex items-center gap-3"><span class="text-3xl">🅱️</span> GROUP B</div>`;
+            results.groupB.matches.forEach((match, i) => {
+                html += `
+                    <div class="mb-8 bg-zinc-800 p-6 rounded-2xl">
+                        <div class="font-semibold mb-4 text-lg">${match.p1} vs ${match.p2}</div>
+                        <select onchange="updateResult('groupB', ${i}, this.value)" 
+                                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-5 py-4 text-lg">
+                            <option value="">Not played yet</option>
+                            <option value="1-0" ${match.result === '1-0' ? 'selected' : ''}>${match.p1} wins (1-0)</option>
+                            <option value="0-1" ${match.result === '0-1' ? 'selected' : ''}>${match.p2} wins (0-1)</option>
+                            <option value="0.5-0.5" ${match.result === '0.5-0.5' ? 'selected' : ''}>Draw (½–½)</option>
+                        </select>
+                    </div>
+                `;
+            });
+            html += `</div></div>`;
+
+            document.getElementById('editor-content').innerHTML = html;
+        }
+
+        // Initialize
+        loadFromStorage();
+        renderEditor();
+        console.log('✅ Editor initialized successfully');
+    </script>
+</body>
+</html>
