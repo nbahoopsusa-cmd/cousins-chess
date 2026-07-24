@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Results Editor - Cousins Chess 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-gray-950 text-white">
+    <div class="max-w-4xl mx-auto p-8">
+        <div class="flex items-center justify-between mb-10">
+            <h1 class="text-4xl font-bold flex items-center gap-3">
+                <i class="fas fa-edit text-amber-400"></i>
+                Tournament Results Editor
+            </h1>
+            <a href="index.html" class="text-amber-400 hover:text-amber-300 flex items-center gap-2">
+                <i class="fas fa-arrow-left"></i> Back to Tiesheet
+            </a>
+        </div>
+
+        <div class="bg-zinc-900 rounded-3xl p-8">
+            <div id="editor-content">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <div class="mt-6 text-center text-xs text-gray-500">
+            Results saved automatically to browser. Open or refresh <strong>index.html</strong> to see live updates in standings and matches.
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Reuse data from script.js
+        let results = window.tournamentResults || {
+            groupA: { matches: [], players: ["Akash", "Saksham", "Niroj"] },
+            groupB: { matches: [], players: ["Mijash", "Abhash", "Utsav"] },
+            knockout: {}
+        };
+
+        // Define matches properly
+        results.groupA.matches = [
+            { p1: "Akash", p2: "Saksham", result: null },
+            { p1: "Saksham", p2: "Niroj", result: null },
+            { p1: "Akash", p2: "Niroj", result: null }
+        ];
+        results.groupB.matches = [
+            { p1: "Mijash", p2: "Abhash", result: null },
+            { p1: "Abhash", p2: "Utsav", result: null },
+            { p1: "Mijash", p2: "Utsav", result: null }
+        ];
+
+        function saveResults() {
+            localStorage.setItem('tournamentResults', JSON.stringify(results));
+            alert('Results saved! Open index.html to view updates.');
+        }
+
+        function loadFromStorage() {
+            const saved = localStorage.getItem('tournamentResults');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                results = { ...results, ...parsed };
+            }
+        }
+
+        function renderEditor() {
+            let html = `
+                <h2 class="text-2xl font-semibold mb-8 text-center">Update Match Results</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            `;
+
+            // Group A
+            html += `
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="px-5 py-2 bg-blue-600 rounded-2xl text-sm font-bold">GROUP A</div>
+                    </div>
+            `;
+            
+            results.groupA.matches.forEach((match, i) => {
+                html += `
+                    <div class="mb-8 bg-zinc-800 p-6 rounded-2xl">
+                        <div class="font-medium mb-4">${match.p1} vs ${match.p2}</div>
+                        <div class="flex gap-4">
+                            <select onchange="updateResult('groupA', ${i}, this.value)" class="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 flex-1">
+                                <option value="">Not played</option>
+                                <option value="1-0" ${match.result === '1-0' ? 'selected' : ''}>${match.p1} wins (1-0)</option>
+                                <option value="0-1" ${match.result === '0-1' ? 'selected' : ''}>${match.p2} wins (0-1)</option>
+                                <option value="0.5-0.5" ${match.result === '0.5-0.5' ? 'selected' : ''}>Draw (0.5-0.5)</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+
+            // Group B
+            html += `
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="px-5 py-2 bg-emerald-600 rounded-2xl text-sm font-bold">GROUP B</div>
+                    </div>
+            `;
+            
+            results.groupB.matches.forEach((match, i) => {
+                html += `
+                    <div class="mb-8 bg-zinc-800 p-6 rounded-2xl">
+                        <div class="font-medium mb-4">${match.p1} vs ${match.p2}</div>
+                        <div class="flex gap-4">
+                            <select onchange="updateResult('groupB', ${i}, this.value)" class="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 flex-1">
+                                <option value="">Not played</option>
+                                <option value="1-0" ${match.result === '1-0' ? 'selected' : ''}>${match.p1} wins (1-0)</option>
+                                <option value="0-1" ${match.result === '0-1' ? 'selected' : ''}>${match.p2} wins (0-1)</option>
+                                <option value="0.5-0.5" ${match.result === '0.5-0.5' ? 'selected' : ''}>Draw (0.5-0.5)</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div></div>';
+
+            html += `
+                <div class="mt-12 flex justify-center gap-4">
+                    <button onclick="saveResults()" class="bg-amber-500 hover:bg-amber-600 px-10 py-4 rounded-2xl text-xl font-bold flex items-center gap-3">
+                        <i class="fas fa-save"></i> SAVE RESULTS
+                    </button>
+                    <button onclick="window.location.href='index.html'" class="bg-zinc-700 hover:bg-zinc-600 px-8 py-4 rounded-2xl text-xl font-bold flex items-center gap-3">
+                        <i class="fas fa-eye"></i> View Updated Tiesheet
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('editor-content').innerHTML = html;
+        }
+
+        window.updateResult = function(group, index, result) {
+            if (group === 'groupA') {
+                results.groupA.matches[index].result = result || null;
+            } else {
+                results.groupB.matches[index].result = result || null;
+            }
+        };
+
+        // Initialize
+        loadFromStorage();
+        renderEditor();
+    </script>
+</body>
+</html>
