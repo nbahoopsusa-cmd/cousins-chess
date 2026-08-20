@@ -1,0 +1,1440 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d12">
+  <meta name="description" content="Visualize the real-world footprint of an object through your phone camera.">
+  <title>SpaceView — 3D Space Visualizer</title>
+
+  <style>
+    :root{
+      --bg:#090b10;
+      --panel:rgba(18,22,31,.88);
+      --panel2:rgba(25,30,41,.92);
+      --line:rgba(255,255,255,.10);
+      --text:#f7f8fb;
+      --muted:#9ca6b8;
+      --accent:#7c5cff;
+      --accent2:#23d6a1;
+      --danger:#ff5d6c;
+      --shadow:0 24px 70px rgba(0,0,0,.38);
+      --radius:20px;
+    }
+
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+    html,body{
+      margin:0;
+      min-height:100%;
+      background:var(--bg);
+      color:var(--text);
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    }
+
+    body{overflow-x:hidden}
+
+    button,input,select{font:inherit}
+
+    button{cursor:pointer}
+
+    .app{
+      min-height:100svh;
+      background:
+        radial-gradient(circle at 15% 0%,rgba(124,92,255,.18),transparent 32rem),
+        radial-gradient(circle at 100% 15%,rgba(35,214,161,.10),transparent 28rem),
+        var(--bg);
+    }
+
+    .shell{
+      width:min(720px,100%);
+      margin:0 auto;
+      padding:22px 18px 34px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:22px;
+    }
+
+    .brand-left{display:flex;align-items:center;gap:12px}
+
+    .logo{
+      width:42px;height:42px;border-radius:13px;
+      display:grid;place-items:center;
+      background:linear-gradient(135deg,var(--accent),#a993ff);
+      box-shadow:0 10px 30px rgba(124,92,255,.32);
+      font-weight:900;
+      letter-spacing:-1px;
+    }
+
+    .brand-name{font-weight:800;font-size:18px;letter-spacing:-.3px}
+    .brand-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+    .hero{
+      margin:12px 0 22px;
+    }
+
+    .eyebrow{
+      color:#a99cff;
+      text-transform:uppercase;
+      letter-spacing:.13em;
+      font-size:11px;
+      font-weight:800;
+      margin-bottom:8px;
+    }
+
+    h1{
+      font-size:clamp(31px,8vw,48px);
+      line-height:.98;
+      letter-spacing:-1.7px;
+      margin:0;
+      max-width:650px;
+    }
+
+    .hero p{
+      color:var(--muted);
+      line-height:1.55;
+      margin:14px 0 0;
+      max-width:620px;
+      font-size:15px;
+    }
+
+    .card{
+      background:linear-gradient(180deg,rgba(25,30,41,.92),rgba(15,19,27,.92));
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:18px;
+      margin-top:14px;
+      backdrop-filter:blur(18px);
+    }
+
+    .card-title{
+      font-weight:800;
+      font-size:14px;
+      margin-bottom:14px;
+    }
+
+    .grid2{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+    }
+
+    .field{margin-bottom:12px}
+
+    .field label{
+      display:block;
+      color:#cbd2df;
+      font-size:12px;
+      font-weight:700;
+      margin:0 0 7px;
+    }
+
+    select,input[type=number]{
+      width:100%;
+      height:50px;
+      border-radius:13px;
+      border:1px solid rgba(255,255,255,.10);
+      background:#11151d;
+      color:var(--text);
+      padding:0 13px;
+      outline:none;
+    }
+
+    select:focus,input:focus{
+      border-color:rgba(124,92,255,.75);
+      box-shadow:0 0 0 3px rgba(124,92,255,.13);
+    }
+
+    .dimensions{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:10px;
+    }
+
+    .dimension-wrap{position:relative}
+    .dimension-wrap input{padding-right:48px}
+    .unit-suffix{
+      position:absolute;
+      right:12px;
+      top:50%;
+      transform:translateY(-50%);
+      color:#7f8a9d;
+      font-size:12px;
+      font-weight:800;
+      pointer-events:none;
+    }
+
+    .shape-help{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.45;
+      margin-top:3px;
+    }
+
+    .stats{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:9px;
+      margin-top:14px;
+    }
+
+    .stat{
+      background:#11151d;
+      border:1px solid rgba(255,255,255,.07);
+      border-radius:14px;
+      padding:12px;
+      min-width:0;
+    }
+
+    .stat-label{
+      font-size:10px;
+      color:#7f8a9d;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+      font-weight:800;
+    }
+
+    .stat-value{
+      margin-top:5px;
+      font-size:14px;
+      font-weight:800;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+    }
+
+    .status{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      padding:13px;
+      border-radius:14px;
+      background:#10141c;
+      border:1px solid rgba(255,255,255,.07);
+      margin-top:14px;
+    }
+
+    .status-dot{
+      width:9px;height:9px;border-radius:50%;
+      background:#8b94a5;
+      margin-top:5px;
+      flex:0 0 auto;
+    }
+
+    .status.ok .status-dot{background:var(--accent2);box-shadow:0 0 0 5px rgba(35,214,161,.10)}
+    .status.warn .status-dot{background:#ffcc55;box-shadow:0 0 0 5px rgba(255,204,85,.10)}
+
+    .status-title{font-size:13px;font-weight:800}
+    .status-text{font-size:12px;color:var(--muted);line-height:1.45;margin-top:3px}
+
+    .actions{
+      display:grid;
+      gap:10px;
+      margin-top:15px;
+    }
+
+    .btn{
+      border:0;
+      min-height:54px;
+      border-radius:15px;
+      color:white;
+      font-weight:800;
+      padding:0 16px;
+      transition:.18s ease;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .btn:active{transform:scale(.985)}
+    .btn-primary{
+      background:linear-gradient(135deg,#7c5cff,#5b43df);
+      box-shadow:0 12px 28px rgba(124,92,255,.23);
+    }
+
+    .btn-secondary{
+      background:linear-gradient(135deg,#13b889,#078f70);
+      box-shadow:0 12px 28px rgba(35,214,161,.16);
+    }
+
+    .btn-ghost{
+      background:#171c25;
+      border:1px solid rgba(255,255,255,.08);
+      color:#dfe4ee;
+    }
+
+    .btn:disabled{
+      opacity:.42;
+      cursor:not-allowed;
+      box-shadow:none;
+    }
+
+    .button-row{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+    }
+
+    .note{
+      color:#778195;
+      font-size:11px;
+      line-height:1.5;
+      margin-top:13px;
+    }
+
+    .hidden{display:none!important}
+
+    /* Camera experience */
+    #cameraView{
+      position:fixed;
+      inset:0;
+      background:#000;
+      z-index:100;
+      display:none;
+      overflow:hidden;
+      touch-action:none;
+    }
+
+    #cameraVideo{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      transform:scaleX(1);
+    }
+
+    .camera-shade{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background:linear-gradient(180deg,rgba(0,0,0,.58),transparent 25%,transparent 62%,rgba(0,0,0,.72));
+    }
+
+    .topbar{
+      position:absolute;
+      top:max(12px,env(safe-area-inset-top));
+      left:12px;right:12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      z-index:10;
+    }
+
+    .glass{
+      background:rgba(8,11,16,.72);
+      border:1px solid rgba(255,255,255,.11);
+      backdrop-filter:blur(16px);
+      box-shadow:0 12px 35px rgba(0,0,0,.22);
+    }
+
+    .icon-btn{
+      width:44px;height:44px;border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      color:white;background:rgba(8,11,16,.72);
+      display:grid;place-items:center;
+      font-size:20px;
+      backdrop-filter:blur(16px);
+    }
+
+    .camera-title{
+      padding:10px 13px;border-radius:14px;
+      font-size:12px;font-weight:800;
+    }
+
+    .camera-title span{display:block;color:#aeb7c7;font-weight:600;margin-top:2px}
+
+    .object-stage{
+      position:absolute;
+      left:50%;top:48%;
+      width:0;height:0;
+      z-index:4;
+      touch-action:none;
+    }
+
+    #cssObject{
+      position:absolute;
+      left:0;top:0;
+      transform:translate(-50%,-50%);
+      transform-style:preserve-3d;
+      border:2px solid rgba(255,255,255,.88);
+      background:rgba(124,92,255,.23);
+      box-shadow:0 0 0 1px rgba(124,92,255,.25),0 20px 60px rgba(0,0,0,.25);
+      transition:width .08s,height .08s;
+    }
+
+    #cssObject::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      border:1px solid rgba(35,214,161,.65);
+      transform:translate(16px,-16px);
+      background:rgba(35,214,161,.08);
+      pointer-events:none;
+    }
+
+    #cssObject::after{
+      content:"";
+      position:absolute;
+      left:100%;top:-16px;
+      width:16px;height:100%;
+      transform:skewY(-45deg);
+      transform-origin:left top;
+      background:rgba(35,214,161,.13);
+      border-right:1px solid rgba(255,255,255,.55);
+      border-top:1px solid rgba(255,255,255,.55);
+      pointer-events:none;
+    }
+
+    .object-label{
+      position:absolute;
+      left:50%;top:100%;
+      transform:translate(-50%,18px);
+      white-space:nowrap;
+      background:rgba(7,10,15,.82);
+      border:1px solid rgba(255,255,255,.12);
+      padding:7px 10px;
+      border-radius:10px;
+      color:#fff;
+      font-size:11px;
+      font-weight:800;
+      backdrop-filter:blur(12px);
+    }
+
+    .camera-panel{
+      position:absolute;
+      left:12px;right:12px;
+      bottom:max(12px,env(safe-area-inset-bottom));
+      padding:14px;
+      border-radius:20px;
+      z-index:10;
+    }
+
+    .camera-summary{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:12px;
+    }
+
+    .summary-main{font-weight:800;font-size:14px}
+    .summary-sub{font-size:11px;color:#9ca6b8;margin-top:3px}
+
+    .live-pill{
+      padding:6px 9px;border-radius:999px;
+      font-size:10px;font-weight:900;
+      background:rgba(35,214,161,.13);
+      color:#6ff0c3;
+      border:1px solid rgba(35,214,161,.25);
+      white-space:nowrap;
+    }
+
+    .camera-controls{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:9px;
+    }
+
+    .range{
+      grid-column:1/-1;
+      background:#11161f;
+      border:1px solid rgba(255,255,255,.07);
+      border-radius:13px;
+      padding:10px 12px;
+    }
+
+    .range-top{
+      display:flex;
+      justify-content:space-between;
+      color:#9ca6b8;
+      font-size:10px;
+      font-weight:800;
+      margin-bottom:4px;
+      text-transform:uppercase;
+      letter-spacing:.07em;
+    }
+
+    input[type=range]{
+      width:100%;
+      accent-color:#8b75ff;
+    }
+
+    .camera-btn{
+      min-height:46px;
+      border-radius:13px;
+      border:1px solid rgba(255,255,255,.08);
+      background:#171c25;
+      color:#fff;
+      font-weight:800;
+    }
+
+    .camera-btn.accent{
+      background:linear-gradient(135deg,#7c5cff,#5b43df);
+      border:0;
+    }
+
+    .calibration{
+      margin-top:9px;
+      color:#aeb7c7;
+      font-size:10px;
+      line-height:1.45;
+      text-align:center;
+    }
+
+    /* AR */
+    #xrRoot{
+      position:fixed;
+      inset:0;
+      z-index:200;
+      display:none;
+      pointer-events:none;
+    }
+
+    #xrOverlay{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+    }
+
+    .xr-top{
+      position:absolute;
+      top:max(12px,env(safe-area-inset-top));
+      left:12px;right:12px;
+      display:flex;
+      justify-content:space-between;
+      pointer-events:auto;
+    }
+
+    .xr-help{
+      background:rgba(8,11,16,.72);
+      border:1px solid rgba(255,255,255,.10);
+      backdrop-filter:blur(15px);
+      border-radius:15px;
+      padding:11px 13px;
+      max-width:calc(100% - 70px);
+      font-size:12px;
+      line-height:1.4;
+    }
+
+    .xr-help strong{display:block}
+    .xr-help span{color:#aeb7c7}
+
+    .xr-bottom{
+      position:absolute;
+      left:12px;right:12px;
+      bottom:max(12px,env(safe-area-inset-bottom));
+      pointer-events:auto;
+      padding:12px;
+      border-radius:19px;
+    }
+
+    .xr-bottom-row{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:9px;
+    }
+
+    /* Shape-specific camera styles */
+    .shape-cylinder{
+      border-radius:50%/12%!important;
+    }
+
+    .shape-sphere{
+      border-radius:50%!important;
+    }
+
+    .shape-cube{}
+
+    @media (max-width:520px){
+      .shell{padding:18px 14px 28px}
+      .grid2{grid-template-columns:1fr}
+      .stats{grid-template-columns:1fr 1fr 1fr}
+      .stat{padding:10px}
+      .dimensions{gap:7px}
+      .card{padding:15px}
+    }
+
+    @media (min-width:700px){
+      .actions{grid-template-columns:1fr 1fr}
+      .actions .note{grid-column:1/-1}
+    }
+  </style>
+</head>
+
+<body>
+<div class="app">
+
+  <main class="shell" id="setupScreen">
+    <header class="brand">
+      <div class="brand-left">
+        <div class="logo">SV</div>
+        <div>
+          <div class="brand-name">SpaceView</div>
+          <div class="brand-sub">Real-size space visualizer</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">Visualize before you place</div>
+      <h1>See how much space your object takes.</h1>
+      <p>Enter the object's real dimensions, choose a unit and shape, then preview it through your phone camera.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-title">Object</div>
+
+      <div class="grid2">
+        <div class="field">
+          <label for="shape">Shape</label>
+          <select id="shape">
+            <option value="box">Rectangle / Box</option>
+            <option value="cube">Square / Cube</option>
+            <option value="cylinder">Cylinder</option>
+            <option value="sphere">Sphere</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="unit">Measurement unit</label>
+          <select id="unit">
+            <option value="mm">Millimetres (mm)</option>
+            <option value="cm" selected>Centimetres (cm)</option>
+            <option value="m">Metres (m)</option>
+            <option value="in">Inches (in)</option>
+            <option value="ft">Feet (ft)</option>
+            <option value="yd">Yards (yd)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="boxFields">
+        <div class="dimensions">
+          <div class="field dimension-wrap">
+            <label for="length">Length</label>
+            <input id="length" type="number" min="0.001" step="any" value="200" inputmode="decimal">
+            <span class="unit-suffix">cm</span>
+          </div>
+
+          <div class="field dimension-wrap">
+            <label for="breadth">Breadth</label>
+            <input id="breadth" type="number" min="0.001" step="any" value="90" inputmode="decimal">
+            <span class="unit-suffix">cm</span>
+          </div>
+
+          <div class="field dimension-wrap">
+            <label for="height">Height</label>
+            <input id="height" type="number" min="0.001" step="any" value="85" inputmode="decimal">
+            <span class="unit-suffix">cm</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="roundFields" class="hidden">
+        <div class="dimensions">
+          <div class="field dimension-wrap">
+            <label id="diameterLabel" for="diameter">Diameter</label>
+            <input id="diameter" type="number" min="0.001" step="any" value="60" inputmode="decimal">
+            <span class="unit-suffix">cm</span>
+          </div>
+
+          <div class="field dimension-wrap" id="roundHeightWrap">
+            <label for="roundHeight">Height</label>
+            <input id="roundHeight" type="number" min="0.001" step="any" value="80" inputmode="decimal">
+            <span class="unit-suffix">cm</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="shape-help" id="shapeHelp">For a box, enter length × breadth × height.</div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Dimensions</div>
+          <div class="stat-value" id="statDimensions">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Footprint</div>
+          <div class="stat-value" id="statFootprint">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Volume</div>
+          <div class="stat-value" id="statVolume">—</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">Camera capability</div>
+
+      <div class="status" id="capabilityStatus">
+        <div class="status-dot"></div>
+        <div>
+          <div class="status-title" id="capabilityTitle">Checking device…</div>
+          <div class="status-text" id="capabilityText">The app will use true AR when the browser exposes it. Otherwise you can use camera preview without ARCore.</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="startArBtn">Start True AR</button>
+        <button class="btn btn-secondary" id="startCameraBtn">Open Camera Preview</button>
+        <div class="note">
+          True AR requires a compatible browser/device and secure HTTPS. Camera Preview does not require Google Play Services for AR.
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- CAMERA FALLBACK -->
+<section id="cameraView" aria-label="Camera preview">
+  <video id="cameraVideo" autoplay playsinline muted></video>
+  <div class="camera-shade"></div>
+
+  <div class="topbar">
+    <button class="icon-btn" id="cameraClose" aria-label="Close">×</button>
+    <div class="camera-title glass">
+      SPACEVIEW
+      <span>Camera preview</span>
+    </div>
+    <button class="icon-btn" id="cameraReset" aria-label="Reset">↺</button>
+  </div>
+
+  <div class="object-stage" id="objectStage">
+    <div id="cssObject">
+      <div class="object-label" id="objectLabel">200 × 90 × 85 cm</div>
+    </div>
+  </div>
+
+  <div class="camera-panel glass">
+    <div class="camera-summary">
+      <div>
+        <div class="summary-main" id="cameraSummary">Rectangle / Box</div>
+        <div class="summary-sub" id="cameraSub">200 × 90 × 85 cm</div>
+      </div>
+      <div class="live-pill">CAMERA</div>
+    </div>
+
+    <div class="camera-controls">
+      <div class="range">
+        <div class="range-top"><span>Visual scale</span><span id="scaleValue">100%</span></div>
+        <input id="scaleRange" type="range" min="25" max="300" value="100">
+      </div>
+
+      <div class="range">
+        <div class="range-top"><span>Perspective</span><span id="perspectiveValue">0°</span></div>
+        <input id="perspectiveRange" type="range" min="-45" max="45" value="0">
+      </div>
+
+      <button class="camera-btn" id="calibrateBtn">Calibrate view</button>
+      <button class="camera-btn accent" id="cameraDone">Done</button>
+    </div>
+
+    <div class="calibration">
+      Camera Preview is a visual fallback. It cannot determine real-world depth or lock the object to the floor without AR/depth tracking.
+    </div>
+  </div>
+</section>
+
+<!-- TRUE AR OVERLAY -->
+<section id="xrRoot" aria-hidden="true">
+  <div id="xrOverlay">
+    <div class="xr-top">
+      <div class="xr-help">
+        <strong id="xrTitle">Find a floor or table</strong>
+        <span id="xrMessage">Move your phone slowly until the placement ring appears, then tap the screen.</span>
+      </div>
+      <button class="icon-btn glass" id="xrExit" aria-label="Exit AR">×</button>
+    </div>
+
+    <div class="xr-bottom glass">
+      <div class="xr-bottom-row">
+        <button class="camera-btn" id="xrReset">Reset object</button>
+        <button class="camera-btn accent" id="xrDone">Exit AR</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+  import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js";
+
+  const $ = (id) => document.getElementById(id);
+
+  const UNIT_TO_M = {
+    mm: 0.001,
+    cm: 0.01,
+    m: 1,
+    in: 0.0254,
+    ft: 0.3048,
+    yd: 0.9144
+  };
+
+  const UNIT_LABEL = {
+    mm: "mm",
+    cm: "cm",
+    m: "m",
+    in: "in",
+    ft: "ft",
+    yd: "yd"
+  };
+
+  const SHAPE_LABEL = {
+    box: "Rectangle / Box",
+    cube: "Square / Cube",
+    cylinder: "Cylinder",
+    sphere: "Sphere"
+  };
+
+  let cameraStream = null;
+
+  let xrSession = null;
+  let xrRenderer = null;
+  let xrScene = null;
+  let xrCamera = null;
+  let xrObject = null;
+  let xrReticle = null;
+  let xrHitTestSource = null;
+  let xrViewerSpace = null;
+  let xrReferenceSpace = null;
+  let xrPlaced = false;
+
+  let dragState = null;
+
+  function saveSettings() {
+    const ids = ["shape","unit","length","breadth","height","diameter","roundHeight"];
+    const data = {};
+    ids.forEach(id => data[id] = $(id).value);
+    localStorage.setItem("spaceview-settings", JSON.stringify(data));
+  }
+
+  function loadSettings() {
+    try {
+      const data = JSON.parse(localStorage.getItem("spaceview-settings") || "null");
+      if (!data) return;
+      Object.entries(data).forEach(([id,value]) => {
+        if ($(id)) $(id).value = value;
+      });
+    } catch {}
+  }
+
+  function currentData() {
+    const shape = $("shape").value;
+    const unit = $("unit").value;
+
+    const d = {
+      shape,
+      unit,
+      L: Number($("length").value),
+      B: Number($("breadth").value),
+      H: Number($("height").value),
+      D: Number($("diameter").value),
+      RH: Number($("roundHeight").value)
+    };
+
+    if (shape === "box" || shape === "cube") {
+      if (shape === "cube") {
+        d.B = d.L;
+        d.H = d.L;
+      }
+      if (!(d.L > 0 && d.B > 0 && d.H > 0)) return null;
+    } else if (shape === "cylinder") {
+      if (!(d.D > 0 && d.RH > 0)) return null;
+      d.L = d.D;
+      d.B = d.D;
+      d.H = d.RH;
+    } else if (shape === "sphere") {
+      if (!(d.D > 0)) return null;
+      d.L = d.D;
+      d.B = d.D;
+      d.H = d.D;
+    }
+
+    return d;
+  }
+
+  function meters(d) {
+    const k = UNIT_TO_M[d.unit];
+    return {
+      L: d.L * k,
+      B: d.B * k,
+      H: d.H * k,
+      D: d.D * k,
+      RH: d.RH * k
+    };
+  }
+
+  function volumeM3(d) {
+    const m = meters(d);
+    if (d.shape === "sphere") {
+      const r = m.D / 2;
+      return 4 / 3 * Math.PI * r * r * r;
+    }
+    if (d.shape === "cylinder") {
+      const r = m.D / 2;
+      return Math.PI * r * r * m.RH;
+    }
+    return m.L * m.B * m.H;
+  }
+
+  function footprintM2(d) {
+    const m = meters(d);
+    if (d.shape === "sphere" || d.shape === "cylinder") {
+      const r = m.D / 2;
+      return Math.PI * r * r;
+    }
+    return m.L * m.B;
+  }
+
+  function formatNumber(n) {
+    if (n >= 100) return n.toFixed(0);
+    if (n >= 10) return n.toFixed(1);
+    return n.toFixed(2);
+  }
+
+  function dimensionText(d) {
+    const u = UNIT_LABEL[d.unit];
+    if (d.shape === "sphere") return `${formatNumber(d.D)} ${u} diameter`;
+    if (d.shape === "cylinder") return `${formatNumber(d.D)} × ${formatNumber(d.RH)} ${u}`;
+    return `${formatNumber(d.L)} × ${formatNumber(d.B)} × ${formatNumber(d.H)} ${u}`;
+  }
+
+  function updateForm() {
+    const shape = $("shape").value;
+    const unit = $("unit").value;
+
+    document.querySelectorAll(".unit-suffix").forEach(el => el.textContent = unit);
+
+    $("boxFields").classList.toggle("hidden", !(shape === "box" || shape === "cube"));
+    $("roundFields").classList.toggle("hidden", !(shape === "cylinder" || shape === "sphere"));
+
+    $("roundHeightWrap").classList.toggle("hidden", shape === "sphere");
+
+    if (shape === "box") {
+      $("shapeHelp").textContent = "For a box, enter length × breadth × height.";
+    } else if (shape === "cube") {
+      $("shapeHelp").textContent = "A cube uses one side length. Enter it in the Length field.";
+    } else if (shape === "cylinder") {
+      $("shapeHelp").textContent = "Enter the cylinder diameter and height.";
+    } else {
+      $("shapeHelp").textContent = "Enter the sphere diameter.";
+    }
+
+    const d = currentData();
+    if (!d) {
+      $("statDimensions").textContent = "—";
+      $("statFootprint").textContent = "—";
+      $("statVolume").textContent = "—";
+      return;
+    }
+
+    $("statDimensions").textContent = dimensionText(d);
+    $("statFootprint").textContent = `${formatNumber(footprintM2(d))} m²`;
+    $("statVolume").textContent = `${formatNumber(volumeM3(d))} m³`;
+
+    saveSettings();
+  }
+
+  function setCapability(kind, title, text) {
+    const box = $("capabilityStatus");
+    box.classList.remove("ok","warn");
+    if (kind) box.classList.add(kind);
+    $("capabilityTitle").textContent = title;
+    $("capabilityText").textContent = text;
+  }
+
+  async function detectAR() {
+    $("startArBtn").disabled = true;
+
+    if (!window.isSecureContext) {
+      setCapability(
+        "warn",
+        "Secure connection required for AR",
+        "Camera can still work here, but true WebXR AR requires HTTPS (or localhost during development)."
+      );
+      $("startArBtn").textContent = "True AR unavailable";
+      return;
+    }
+
+    if (!navigator.xr || typeof navigator.xr.isSessionSupported !== "function") {
+      setCapability(
+        "warn",
+        "Camera Preview ready",
+        "This browser does not expose WebXR immersive AR. You do not need Google Play Services for AR to use Camera Preview."
+      );
+      $("startArBtn").textContent = "True AR unavailable";
+      return;
+    }
+
+    try {
+      const supported = await navigator.xr.isSessionSupported("immersive-ar");
+
+      if (supported) {
+        setCapability(
+          "ok",
+          "True AR available",
+          "This device/browser reports support for immersive AR. Tap Start True AR to place the object on a detected surface."
+        );
+        $("startArBtn").disabled = false;
+        $("startArBtn").textContent = "Start True AR";
+      } else {
+        setCapability(
+          "warn",
+          "Camera Preview ready",
+          "True AR is not supported on this device/browser. Camera Preview does not require Google Play Services for AR."
+        );
+        $("startArBtn").textContent = "True AR unavailable";
+      }
+    } catch (err) {
+      setCapability(
+        "warn",
+        "Camera Preview ready",
+        "True AR could not be initialized on this device/browser. Camera Preview remains available without ARCore."
+      );
+      $("startArBtn").textContent = "True AR unavailable";
+    }
+  }
+
+  async function openCamera() {
+    const d = currentData();
+    if (!d) {
+      alert("Please enter valid dimensions.");
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      alert("Camera access is not available in this browser. Use HTTPS and a modern browser.");
+      return;
+    }
+
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        },
+        audio: false
+      });
+
+      $("cameraVideo").srcObject = cameraStream;
+      $("setupScreen").style.display = "none";
+      $("cameraView").style.display = "block";
+
+      updateCameraUI(d);
+      resetCameraObject();
+    } catch (err) {
+      alert("Camera permission was denied or the camera is unavailable.");
+    }
+  }
+
+  function updateCameraUI(d) {
+    $("cameraSummary").textContent = SHAPE_LABEL[d.shape];
+    $("cameraSub").textContent = dimensionText(d);
+    $("objectLabel").textContent = dimensionText(d);
+
+    const maxDimension = Math.max(d.L, d.B, d.H);
+    let base = 190;
+
+    if (maxDimension > 500) base = 150;
+    if (maxDimension < 30) base = 220;
+
+    $("scaleRange").value = 100;
+    $("scaleValue").textContent = "100%";
+
+    const cssObject = $("cssObject");
+    const aspect = d.B / d.L || 1;
+    const heightAspect = d.H / d.L || 1;
+
+    if (d.shape === "sphere") {
+      cssObject.className = "shape-sphere";
+      cssObject.style.width = `${base}px`;
+      cssObject.style.height = `${base}px`;
+    } else if (d.shape === "cylinder") {
+      cssObject.className = "shape-cylinder";
+      cssObject.style.width = `${base}px`;
+      cssObject.style.height = `${Math.max(70, base * Math.min(1.5, heightAspect))}px`;
+    } else {
+      cssObject.className = "";
+      cssObject.style.width = `${base}px`;
+      cssObject.style.height = `${Math.max(70, base * Math.min(1.5, aspect * heightAspect))}px`;
+    }
+
+    applyCameraPerspective();
+  }
+
+  function applyCameraPerspective() {
+    const rot = Number($("perspectiveRange").value);
+    $("perspectiveValue").textContent = `${rot}°`;
+
+    $("cssObject").style.transform =
+      `translate(-50%,-50%) perspective(850px) rotateX(5deg) rotateY(${rot}deg)`;
+  }
+
+  function resetCameraObject() {
+    $("objectStage").style.left = "50%";
+    $("objectStage").style.top = "48%";
+    $("scaleRange").value = 100;
+    $("perspectiveRange").value = 0;
+    $("scaleValue").textContent = "100%";
+    $("perspectiveValue").textContent = "0°";
+    applyCameraPerspective();
+  }
+
+  function closeCamera() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(t => t.stop());
+      cameraStream = null;
+    }
+    $("cameraVideo").srcObject = null;
+    $("cameraView").style.display = "none";
+    $("setupScreen").style.display = "block";
+  }
+
+  function applyScale() {
+    const scale = Number($("scaleRange").value);
+    $("scaleValue").textContent = `${scale}%`;
+
+    const d = currentData();
+    if (!d) return;
+
+    const maxDimension = Math.max(d.L,d.B,d.H);
+    let base = 190;
+    if (maxDimension > 500) base = 150;
+    if (maxDimension < 30) base = 220;
+
+    const s = scale / 100;
+    const aspect = d.B / d.L || 1;
+    const heightAspect = d.H / d.L || 1;
+
+    const w = base * s;
+    let h = base * Math.min(1.5, aspect * heightAspect) * s;
+
+    if (d.shape === "sphere") h = w;
+    if (d.shape === "cylinder") h = Math.max(70*s, base * Math.min(1.5,heightAspect) * s);
+
+    $("cssObject").style.width = `${w}px`;
+    $("cssObject").style.height = `${h}px`;
+  }
+
+  function setupCameraDrag() {
+    const stage = $("objectStage");
+
+    stage.addEventListener("pointerdown", e => {
+      dragState = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        left: stage.offsetLeft,
+        top: stage.offsetTop
+      };
+      stage.setPointerCapture(e.pointerId);
+    });
+
+    stage.addEventListener("pointermove", e => {
+      if (!dragState || e.pointerId !== dragState.id) return;
+
+      const dx = e.clientX - dragState.x;
+      const dy = e.clientY - dragState.y;
+
+      const left = dragState.left + dx;
+      const top = dragState.top + dy;
+
+      stage.style.left = `${left}px`;
+      stage.style.top = `${top}px`;
+    });
+
+    stage.addEventListener("pointerup", () => dragState = null);
+    stage.addEventListener("pointercancel", () => dragState = null);
+  }
+
+  function stopCamera() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(t => t.stop());
+      cameraStream = null;
+    }
+  }
+
+  function makeXRObject(d) {
+    const group = new THREE.Group();
+
+    const m = meters(d);
+    let geometry;
+
+    if (d.shape === "box" || d.shape === "cube") {
+      geometry = new THREE.BoxGeometry(m.L,m.H,m.B);
+    } else if (d.shape === "cylinder") {
+      geometry = new THREE.CylinderGeometry(m.D/2,m.D/2,m.RH,64);
+    } else {
+      geometry = new THREE.SphereGeometry(m.D/2,64,48);
+    }
+
+    const material = new THREE.MeshStandardMaterial({
+      color: 0x7c5cff,
+      transparent: true,
+      opacity: .72,
+      roughness: .38,
+      metalness: .08
+    });
+
+    const mesh = new THREE.Mesh(geometry,material);
+
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geometry),
+      new THREE.LineBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: .9
+      })
+    );
+
+    group.add(mesh,edges);
+
+    const shadowGeometry =
+      d.shape === "sphere" || d.shape === "cylinder"
+      ? new THREE.CircleGeometry(Math.max(m.L,m.B)/2,48)
+      : new THREE.PlaneGeometry(m.L,m.B);
+
+    const shadow = new THREE.Mesh(
+      shadowGeometry,
+      new THREE.MeshBasicMaterial({
+        color: 0x000000,
+        transparent: true,
+        opacity: .18,
+        depthWrite: false
+      })
+    );
+
+    shadow.rotation.x = -Math.PI/2;
+    shadow.position.y = -m.H/2 + .002;
+
+    group.add(shadow);
+
+    return group;
+  }
+
+  function resetXRObject() {
+    xrPlaced = false;
+    if (xrObject) xrObject.visible = false;
+    $("xrTitle").textContent = "Find a floor or table";
+    $("xrMessage").textContent = "Move your phone slowly until the placement ring appears, then tap the screen.";
+  }
+
+  async function startAR() {
+    const d = currentData();
+    if (!d) {
+      alert("Please enter valid dimensions.");
+      return;
+    }
+
+    if (!navigator.xr) {
+      alert("True AR is not available. Use Camera Preview instead.");
+      return;
+    }
+
+    try {
+      xrSession = await navigator.xr.requestSession("immersive-ar", {
+        requiredFeatures: ["local","hit-test"],
+        optionalFeatures: ["dom-overlay","anchors"],
+        domOverlay: { root: $("xrRoot") }
+      });
+    } catch (err) {
+      alert(
+        "True AR could not start on this device/browser.\n\n" +
+        "The object setup is fine. Use Camera Preview instead."
+      );
+      return;
+    }
+
+    $("xrRoot").style.display = "block";
+    $("xrRoot").setAttribute("aria-hidden","false");
+
+    xrScene = new THREE.Scene();
+
+    xrCamera = new THREE.PerspectiveCamera();
+
+    xrRenderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance"
+    });
+
+    xrRenderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+    xrRenderer.setSize(window.innerWidth,window.innerHeight);
+    xrRenderer.xr.enabled = true;
+    xrRenderer.xr.setReferenceSpaceType("local-floor");
+
+    xrRenderer.setAnimationLoop(onXRFrame);
+
+    document.body.appendChild(xrRenderer.domElement);
+
+    xrScene.add(new THREE.HemisphereLight(0xffffff,0x556677,2.5));
+
+    const light = new THREE.DirectionalLight(0xffffff,2.2);
+    light.position.set(2,4,2);
+    xrScene.add(light);
+
+    xrObject = makeXRObject(d);
+    xrObject.visible = false;
+    xrScene.add(xrObject);
+
+    xrReticle = new THREE.Mesh(
+      new THREE.RingGeometry(.08,.105,32),
+      new THREE.MeshBasicMaterial({
+        color:0x23d6a1,
+        side:THREE.DoubleSide
+      })
+    );
+
+    xrReticle.rotation.x = -Math.PI/2;
+    xrReticle.matrixAutoUpdate = false;
+    xrReticle.visible = false;
+    xrScene.add(xrReticle);
+
+    xrSession.addEventListener("end", endAR);
+
+    xrRenderer.xr.setSession(xrSession);
+
+    try {
+      xrReferenceSpace = await xrSession.requestReferenceSpace("local-floor");
+      xrViewerSpace = await xrSession.requestReferenceSpace("viewer");
+
+      xrHitTestSource = await xrSession.requestHitTestSource({
+        space: xrViewerSpace
+      });
+    } catch (err) {
+      $("xrMessage").textContent =
+        "Surface detection could not be initialized. Try Camera Preview.";
+    }
+
+    xrSession.addEventListener("select", placeXRObject);
+  }
+
+  function placeXRObject() {
+    if (!xrReticle?.visible || !xrObject) return;
+
+    xrObject.position.setFromMatrixPosition(xrReticle.matrix);
+    xrObject.quaternion.setFromRotationMatrix(xrReticle.matrix);
+
+    // Put the object's base on the detected surface.
+    const m = meters(currentData());
+    xrObject.position.y += m.H / 2;
+
+    xrObject.visible = true;
+    xrPlaced = true;
+
+    $("xrTitle").textContent = "Object placed";
+    $("xrMessage").textContent =
+      "Walk around it to inspect the footprint. Tap the screen to place it again.";
+  }
+
+  function onXRFrame(time,frame) {
+    if (!xrSession || !xrRenderer || !xrReferenceSpace) return;
+
+    if (xrHitTestSource) {
+      const results = frame.getHitTestResults(xrHitTestSource);
+
+      if (results.length > 0) {
+        const pose = results[0].getPose(xrReferenceSpace);
+
+        if (pose) {
+          xrReticle.visible = true;
+          xrReticle.matrix.fromArray(pose.transform.matrix);
+        }
+      } else {
+        xrReticle.visible = false;
+      }
+    }
+
+    xrRenderer.render(xrScene,xrCamera);
+  }
+
+  async function endAR() {
+    if (xrHitTestSource) {
+      try { xrHitTestSource.cancel(); } catch {}
+    }
+
+    xrHitTestSource = null;
+    xrViewerSpace = null;
+    xrReferenceSpace = null;
+    xrSession = null;
+
+    if (xrRenderer) {
+      xrRenderer.setAnimationLoop(null);
+      if (xrRenderer.domElement?.parentNode) {
+        xrRenderer.domElement.parentNode.removeChild(xrRenderer.domElement);
+      }
+      xrRenderer.dispose();
+    }
+
+    xrRenderer = null;
+    xrScene = null;
+    xrCamera = null;
+    xrObject = null;
+    xrReticle = null;
+
+    $("xrRoot").style.display = "none";
+    $("xrRoot").setAttribute("aria-hidden","true");
+  }
+
+  // Form events
+  ["shape","unit","length","breadth","height","diameter","roundHeight"].forEach(id => {
+    $(id).addEventListener("input",updateForm);
+    $(id).addEventListener("change",updateForm);
+  });
+
+  $("shape").addEventListener("change",() => {
+    const shape = $("shape").value;
+    if (shape === "cube") $("length").value = $("length").value || 100;
+    updateForm();
+  });
+
+  $("startCameraBtn").addEventListener("click",openCamera);
+  $("cameraClose").addEventListener("click",closeCamera);
+  $("cameraDone").addEventListener("click",closeCamera);
+  $("cameraReset").addEventListener("click",resetCameraObject);
+  $("scaleRange").addEventListener("input",applyScale);
+  $("perspectiveRange").addEventListener("input",applyCameraPerspective);
+
+  $("calibrateBtn").addEventListener("click",() => {
+    alert(
+      "Calibration guide\n\n" +
+      "1. Keep the phone at the same distance from the area you are checking.\n" +
+      "2. Adjust Visual Scale until the virtual object matches a known reference in the room.\n" +
+      "3. Do not move closer/farther after calibration.\n\n" +
+      "This improves the visual comparison, but it is not a substitute for true AR depth tracking."
+    );
+  });
+
+  $("startArBtn").addEventListener("click",startAR);
+
+  $("xrExit").addEventListener("click",async() => {
+    if (xrSession) await xrSession.end();
+  });
+
+  $("xrDone").addEventListener("click",async() => {
+    if (xrSession) await xrSession.end();
+  });
+
+  $("xrReset").addEventListener("click",resetXRObject);
+
+  document.addEventListener("visibilitychange",() => {
+    if (document.hidden && $("cameraView").style.display === "block") {
+      // Keep camera state intact; browsers may pause it automatically.
+    }
+  });
+
+  window.addEventListener("beforeunload",stopCamera);
+
+  loadSettings();
+  updateForm();
+  setupCameraDrag();
+  detectAR();
+</script>
+</body>
+</html>
